@@ -50,6 +50,8 @@ class Settings(BaseSettings):
     outbox_publisher_sleep_seconds: int = 5
     outbox_publisher_lock_ttl: int = 60
 
+    worker_lock_ttl: int = 60
+
     resend_api_key: str
     email_from: str = "onboarding@resend.dev"
     notification_queue: str = "notifications"
