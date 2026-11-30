@@ -36,7 +36,6 @@ class Settings(BaseSettings):
 
     scheduler_batch_size: int = 100
     scheduler_sleep_seconds: int = 5
-    scheduler_lock_ttl: int = 60
 
     incident_min_duration_seconds: int = 300
 
@@ -48,7 +47,6 @@ class Settings(BaseSettings):
 
     outbox_publisher_batch_size: int = 100
     outbox_publisher_sleep_seconds: int = 5
-    outbox_publisher_lock_ttl: int = 60
 
     worker_lock_ttl: int = 60
 

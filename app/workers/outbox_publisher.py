@@ -7,6 +7,7 @@ from contextlib import suppress
 from aio_pika import ExchangeType, Message, connect_robust
 from aio_pika.abc import AbstractExchange
 from redis.asyncio import Redis
+from redis.asyncio.lock import Lock
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -19,6 +20,22 @@ logger = logging.getLogger(__name__)
 _running = True
 
 _shutdown_event = asyncio.Event()
+
+
+async def _renew_lock(lock: Lock, ttl: int) -> None:
+    """Продлевает Redis lock каждые ttl/3 секунд. При потере lock — останавливает воркер."""
+
+    global _running
+    interval = max(1, ttl // 3)
+    while True:
+        await asyncio.sleep(interval)
+        try:
+            await lock.extend(ttl, replace_ttl=True)
+            logger.debug("Lock TTL продлён на %s сек", ttl)
+        except Exception as e:
+            logger.error("Не удалось продлить блокировку: %s. Останавливаю воркер.", e)
+            _running = False
+            return
 
 
 def _handle_signal(signum: int, _frame: object) -> None:
@@ -80,13 +97,14 @@ async def main() -> None:
     logger.info("Outbox publisher запускается...")
 
     async with Redis.from_url(url=settings.redis_url) as redis:
-        lock = redis.lock("outbox_publisher:lock", timeout=settings.outbox_publisher_lock_ttl)
+        lock = redis.lock("outbox_publisher:lock", timeout=settings.worker_lock_ttl)
         acquired = await lock.acquire(blocking=False)
 
         if not acquired:
-            logger.info("Блокировка занята другим publisher'ом, выхожу")
+            logger.info("Блокировка занята другим экземпляром outbox publisher'а, выхожу")
             return
 
+        renew_task = asyncio.create_task(_renew_lock(lock, settings.worker_lock_ttl))
         logger.info("Блокировка получена, начинаю цикл публикации")
         try:
             connection = await connect_robust(settings.rabbitmq_url)
@@ -110,6 +128,9 @@ async def main() -> None:
                             timeout=settings.outbox_publisher_sleep_seconds,
                         )
         finally:
+            renew_task.cancel()
+            with suppress(asyncio.CancelledError):
+                await renew_task
             try:
                 await lock.release()
             except Exception as e:
