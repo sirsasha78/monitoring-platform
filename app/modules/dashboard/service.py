@@ -1,7 +1,10 @@
 from datetime import UTC, datetime, timedelta
+from typing import Annotated
 
+from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.dependencies import DBSessionDep
 from app.modules.dashboard.repository import DashboardRepository
 from app.modules.dashboard.schemas import (
     CheckResultBrief,
@@ -115,3 +118,12 @@ class DashboardService:
             active_incidents_count=len(open_incidents),
             uptime_7d_percent=uptime_7d,
         )
+
+
+def get_dashboard_service(session: DBSessionDep) -> DashboardService:
+    """Создаёт DashboardService с переданной сессией."""
+
+    return DashboardService(session)
+
+
+DashboardServiceDep = Annotated[DashboardService, Depends(get_dashboard_service)]
