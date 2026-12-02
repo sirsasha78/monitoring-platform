@@ -8,6 +8,8 @@ from app.modules.monitoring.models import CheckResult, Service
 
 
 class DashboardRepository:
+    """Класс репозитория для Dashboard."""
+
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
 
