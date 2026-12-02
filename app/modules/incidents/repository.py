@@ -99,3 +99,16 @@ class IncidentRepository:
         result = await self._session.scalars(stmt)
 
         return result.unique().first()
+
+    async def get_open_by_service_ids(self, service_ids: list[int]) -> list[Incident]:
+        """Открытые инциденты для набора сервисов (batch, для dashboard)."""
+
+        if not service_ids:
+            return []
+
+        stmt = select(Incident).where(
+            Incident.service_id.in_(service_ids), Incident.status == IncidentStatus.OPEN
+        )
+        result = await self._session.scalars(stmt)
+
+        return list(result.all())

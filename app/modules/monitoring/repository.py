@@ -100,3 +100,21 @@ class CheckResultRepository:
         )
 
         return list(result.all())
+
+    async def get_last_latencies_by_service_ids(
+        self, service_ids: list[int]
+    ) -> dict[int, int | None]:
+        """Последняя latency_ms для каждого сервиса (batch через DISTINCT ON)."""
+
+        if not service_ids:
+            return {}
+
+        stmt = (
+            select(CheckResult.service_id, CheckResult.latency_ms)
+            .where(CheckResult.service_id.in_(service_ids))
+            .distinct(CheckResult.service_id)
+            .order_by(CheckResult.service_id, CheckResult.checked_at.desc())
+        )
+        result = await self._session.execute(stmt)
+
+        return {row.service_id: row.latency_ms for row in result.all()}
