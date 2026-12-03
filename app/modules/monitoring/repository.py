@@ -1,4 +1,5 @@
 from sqlalchemy import func, select
+from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.monitoring.models import CheckResult, Service
@@ -112,7 +113,7 @@ class CheckResultRepository:
         stmt = (
             select(CheckResult.service_id, CheckResult.latency_ms)
             .where(CheckResult.service_id.in_(service_ids))
-            .distinct(CheckResult.service_id)
+            .ext(distinct_on(CheckResult.service_id))
             .order_by(CheckResult.service_id, CheckResult.checked_at.desc())
         )
         result = await self._session.execute(stmt)

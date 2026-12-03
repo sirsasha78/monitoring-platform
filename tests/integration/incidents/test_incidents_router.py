@@ -25,6 +25,7 @@ async def _create_incident(
     db_session.add(incident)
     await db_session.commit()
     await db_session.refresh(incident)
+
     return incident
 
 
