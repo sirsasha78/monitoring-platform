@@ -1,0 +1,161 @@
+# Полный стек для локального запуска / демо преподавателю.
+# Запуск: docker compose -f docker-compose.app.yml up -d --build
+#
+# Отличия от docker-compose.yml (dev):
+# - API и воркеры В КОНТЕЙНЕРАХ (в dev — локально через uvicorn)
+# - нет проброса портов Postgres/Redis/RabbitMQ наружу (безопасность)
+# - migrate — одноразовый сервис для alembic upgrade head
+
+services:
+  # ============================================================
+  # Инфраструктура
+  # ============================================================
+  postgres:
+    image: postgres:18-alpine
+    env_file: .env
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    # ports НЕ пробрасываем — только внутри docker-сети
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    env_file: .env
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # ============================================================
+  # Одноразовый сервис: миграции
+  # Запускается один раз, применяет alembic upgrade head, завершается.
+  # api ждёт его успешного завершения (service_completed_successfully).
+  # ============================================================
+  migrate:
+    build: .
+    command: ["alembic", "upgrade", "head"]
+    env_file: .env
+    environment:
+      # Внутри docker-сети хост — имя сервиса `postgres`, не localhost
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      REDIS_PORT: 6379
+      RABBITMQ_PORT: 5672
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  # ============================================================
+  # Приложение
+  # ============================================================
+  api:
+    build: .
+    env_file: .env
+    environment:
+      POSTGRES_HOST: postgres
+      REDIS_HOST: redis
+      RABBITMQ_HOST: rabbitmq
+      POSTGRES_PORT: 5432
+      REDIS_PORT: 6379
+      RABBITMQ_PORT: 5672
+    ports:
+      - "8000:8000"   # единственный сервис, торчащий наружу
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  scheduler:
+    build: .
+    command: ["python", "-m", "app.workers.scheduler"]
+    env_file: .env
+    environment:
+      POSTGRES_HOST: postgres
+      REDIS_HOST: redis
+      RABBITMQ_HOST: rabbitmq
+      POSTGRES_PORT: 5432
+      REDIS_PORT: 6379
+      RABBITMQ_PORT: 5672
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  outbox_publisher:
+    build: .
+    command: ["python", "-m", "app.workers.outbox_publisher"]
+    env_file: .env
+    environment:
+      POSTGRES_HOST: postgres
+      REDIS_HOST: redis
+      RABBITMQ_HOST: rabbitmq
+      POSTGRES_PORT: 5432
+      REDIS_PORT: 6379
+      RABBITMQ_PORT: 5672
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+
+  notification_worker:
+    build: .
+    command: ["python", "-m", "app.workers.notification_worker"]
+    env_file: .env
+    environment:
+      POSTGRES_HOST: postgres
+      REDIS_HOST: redis
+      RABBITMQ_HOST: rabbitmq
+      POSTGRES_PORT: 5432
+      REDIS_PORT: 6379
+      RABBITMQ_PORT: 5672
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
