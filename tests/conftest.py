@@ -1,14 +1,17 @@
 from collections.abc import AsyncIterator
 
+import fakeredis.aioredis
 import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import NullPool, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy_utils import create_database, database_exists
 
 from app.core.config import settings
 from app.core.database import Base
 from app.core.dependencies import get_db_session
+from app.core.rate_limit import init_rate_limiter, reset_rate_limiter
 from app.core.security import create_access_token
 from app.main import app
 from app.models import *  # noqa: F403
@@ -19,6 +22,10 @@ TEST_DATABASE_URL = (
     f"postgresql+asyncpg://{settings.postgres_user}:{settings.postgres_password}"
     f"@{settings.postgres_host}:{settings.postgres_port}/monitoring_test"
 )
+
+if not database_exists(TEST_DATABASE_URL.replace("+asyncpg", "")):
+    create_database(TEST_DATABASE_URL.replace("+asyncpg", ""))
+
 
 test_engine = create_async_engine(TEST_DATABASE_URL, poolclass=NullPool)
 test_session_factory = async_sessionmaker(bind=test_engine, expire_on_commit=False)
@@ -46,6 +53,17 @@ async def _clean_db() -> AsyncIterator[None]:
         )
         await session.commit()
     yield
+
+
+@pytest_asyncio.fixture(autouse=True)
+async def setup_limiter() -> AsyncIterator[None]:
+    """Изолирует fastapi-limiter от реального Redis в тестах."""
+
+    fake_redis = fakeredis.aioredis.FakeRedis(decode_responses=True)
+    init_rate_limiter(fake_redis)
+    yield
+    reset_rate_limiter()
+    await fake_redis.aclose()
 
 
 @pytest_asyncio.fixture

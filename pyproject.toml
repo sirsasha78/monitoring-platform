@@ -28,6 +28,9 @@ dev = [
     "mypy>=1.13.0",
     "pytest>=9.1.1",
     "pytest-asyncio>=1.4.0",
+    "fakeredis[lua]>=2.41.0",
+    "sqlalchemy-utils>=0.43.0",
+    "psycopg[binary]>=3.3.10",
 ]
 
 [tool.ruff]

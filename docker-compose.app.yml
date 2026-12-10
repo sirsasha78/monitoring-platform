@@ -1,4 +1,3 @@
-# Полный стек для локального запуска / демо преподавателю.
 # Запуск: docker compose -f docker-compose.app.yml up -d --build
 #
 # Отличия от docker-compose.yml (dev):
@@ -25,8 +24,7 @@ services:
       timeout: 5s
       retries: 5
     restart: unless-stopped
-    # ports НЕ пробрасываем — только внутри docker-сети
-
+    
   redis:
     image: redis:7-alpine
     healthcheck:
@@ -48,12 +46,7 @@ services:
       timeout: 5s
       retries: 5
     restart: unless-stopped
-
-  # ============================================================
-  # Одноразовый сервис: миграции
-  # Запускается один раз, применяет alembic upgrade head, завершается.
-  # api ждёт его успешного завершения (service_completed_successfully).
-  # ============================================================
+  
   migrate:
     build: .
     command: ["alembic", "upgrade", "head"]
@@ -83,7 +76,7 @@ services:
       REDIS_PORT: 6379
       RABBITMQ_PORT: 5672
     ports:
-      - "8000:8000"   # единственный сервис, торчащий наружу
+      - "8000:8000"   
     depends_on:
       migrate:
         condition: service_completed_successfully

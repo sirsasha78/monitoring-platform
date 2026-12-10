@@ -3,6 +3,8 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, status
 from fastapi.security import OAuth2PasswordRequestForm
 
+from app.core.config import settings
+from app.core.rate_limit import rate_limiter_factory
 from app.modules.auth.dependencies import AuthServiceDep, CurrentUserDep
 from app.modules.auth.models import User
 from app.modules.auth.schemas import Token, UserRead, UserRegister
@@ -10,7 +12,14 @@ from app.modules.auth.schemas import Token, UserRead, UserRegister
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
-@router.post("/register", response_model=UserRead, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/register",
+    response_model=UserRead,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[
+        Depends(rate_limiter_factory("register", settings.rate_limit_register_per_minute, 60))
+    ],
+)
 async def register(data: UserRegister, service: AuthServiceDep) -> UserRead:
     """Регистрирует нового пользователя."""
 
@@ -18,7 +27,13 @@ async def register(data: UserRegister, service: AuthServiceDep) -> UserRead:
     return UserRead.model_validate(user)
 
 
-@router.post("/login", response_model=Token)
+@router.post(
+    "/login",
+    response_model=Token,
+    dependencies=[
+        Depends(rate_limiter_factory("login", settings.rate_limit_login_per_minute, 60))
+    ],
+)
 async def login(
     form: Annotated[OAuth2PasswordRequestForm, Depends()], service: AuthServiceDep
 ) -> Token:

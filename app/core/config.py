@@ -50,6 +50,11 @@ class Settings(BaseSettings):
 
     worker_lock_ttl: int = 60
 
+    rate_limit_login_per_minute: int = 5
+    rate_limit_register_per_minute: int = 3
+    rate_limit_services_per_minute: int = 20
+    rate_limit_dashboard_per_minute: int = 60
+
     resend_api_key: str
     email_from: str = "onboarding@resend.dev"
     notification_queue: str = "notifications"
