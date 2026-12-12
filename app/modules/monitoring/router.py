@@ -1,6 +1,8 @@
-from fastapi import APIRouter, status
+from fastapi import APIRouter, Depends, status
 
+from app.core.config import settings
 from app.core.pagination import PaginationDep
+from app.core.rate_limit import rate_limiter_factory
 from app.modules.auth.dependencies import CurrentUserDep
 from app.modules.incidents.enums import IncidentStatus
 from app.modules.incidents.models import Incident
@@ -12,7 +14,16 @@ from app.modules.monitoring.service import MonitoringServiceDep
 router = APIRouter(prefix="/services", tags=["services"])
 
 
-@router.post("", response_model=ServiceRead, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "",
+    response_model=ServiceRead,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[
+        Depends(
+            rate_limiter_factory("create_service", settings.rate_limit_services_per_minute, 60)
+        )
+    ],
+)
 async def create_service(
     data: ServiceCreate, service_dep: MonitoringServiceDep, current_user: CurrentUserDep
 ) -> ServiceRead:
