@@ -1,5 +1,7 @@
 # Monitoring Platform
 
+[![CI](https://github.com/sirsasha78/monitoring-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/sirsasha78/monitoring-platform/actions/workflows/ci.yml)
+
 Платформа для мониторинга внешних сервисов: проверяет доступность HTTP-эндпоинтов
 по расписанию, отслеживает инциденты (падение / восстановление), отправляет
 email-уведомления и показывает дашборд с uptime и активными инцидентами.
