@@ -227,8 +227,8 @@ scripts/                  # smoke-скрипты (dev-only)
 - [x] Dashboard (aggregation, uptime)
 - [x] 96 tests (unit + integration), mutation testing
 - [x] Docker Compose for full stack
-- [ ] CI (GitHub Actions: ruff + mypy + pytest)
-- [ ] Rate limiting on `/auth/login`
+- [x] CI (GitHub Actions: ruff + mypy + pytest)
+- [x] Rate limiting on `/auth/login`, `/auth/register`, `POST /services`
 - [ ] Refresh tokens
 - [ ] Deploy (live URL)
 - [ ] Prometheus metrics + Grafana

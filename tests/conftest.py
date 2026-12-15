@@ -48,7 +48,7 @@ async def _clean_db() -> AsyncIterator[None]:
         await session.execute(
             text(
                 "TRUNCATE users, services, check_results, incidents, outbox_messages, "
-                "notifications RESTART IDENTITY CASCADE"
+                "refresh_tokens, notifications RESTART IDENTITY CASCADE"
             )
         )
         await session.commit()

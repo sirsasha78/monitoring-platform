@@ -2,7 +2,8 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 import redis.asyncio as redis
-from fastapi import FastAPI
+from fastapi import FastAPI, Response, status
+from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
 from app.core.config import settings
@@ -48,8 +49,14 @@ async def healthcheck() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@app.get("/db-check")
-async def check_db(session: DBSessionDep) -> dict[str, str]:
-    await session.execute(text("SELECT 1"))
+@app.get("/ready")
+async def readiness(session: DBSessionDep) -> Response:
+    try:
+        await session.execute(text("SELECT 1"))
+    except Exception:
+        return JSONResponse(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            content={"status": "not ready", "database": "unreachable"},
+        )
 
-    return {"db": "ok"}
+    return JSONResponse(content={"status": "ready", "database": "ok"})
