@@ -1,3 +1,5 @@
+import hashlib
+import secrets
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -47,3 +49,15 @@ def decode_access_token(token: str) -> dict[str, Any]:
     """Декодирует JWT access-токен."""
 
     return jwt.decode(token, settings.jwt_secret, algorithms=[settings.jwt_algorithm])
+
+
+def generate_refresh_token() -> str:
+    """Генерирует случайный opaque refresh-токен."""
+
+    return secrets.token_urlsafe(32)
+
+
+def hash_refresh_token(token: str) -> str:
+    """Возвращает SHA-256 хеш refresh-токена в hex-формате."""
+
+    return hashlib.sha256(token.encode()).hexdigest()

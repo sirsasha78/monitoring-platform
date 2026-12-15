@@ -59,6 +59,8 @@ class Settings(BaseSettings):
     email_from: str = "onboarding@resend.dev"
     notification_queue: str = "notifications"
 
+    jwt_refresh_token_expire_days: int = 7
+
     @property
     def database_url(self) -> str:
         return f"postgresql+asyncpg://{self.postgres_user}:{self.postgres_password}@{self.postgres_host}:{self.postgres_port}/{self.postgres_db}"
