@@ -7,7 +7,7 @@ from app.core.config import settings
 from app.core.rate_limit import rate_limiter_factory
 from app.modules.auth.dependencies import AuthServiceDep, CurrentUserDep
 from app.modules.auth.models import User
-from app.modules.auth.schemas import Token, UserRead, UserRegister
+from app.modules.auth.schemas import RefreshTokenRequest, Token, UserRead, UserRegister
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -44,6 +44,21 @@ async def login(
     access, refresh = await service.login(form.username, form.password)
 
     return Token(access_token=access, refresh_token=refresh)
+
+
+@router.post(
+    "/refresh",
+    response_model=Token,
+    dependencies=[
+        Depends(rate_limiter_factory("refresh", settings.rate_limit_login_per_minute, 60))
+    ],
+)
+async def refresh(data: RefreshTokenRequest, service: AuthServiceDep) -> Token:
+    """Обновляет пару токенов по refresh-токену."""
+
+    access, new_refresh = await service.rotate_refresh_token(data.refresh_token)
+
+    return Token(access_token=access, refresh_token=new_refresh)
 
 
 @router.get("/me", response_model=UserRead)

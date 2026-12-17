@@ -63,3 +63,9 @@ class Token(BaseModel):
     access_token: str
     token_type: str = "bearer"
     refresh_token: str
+
+
+class RefreshTokenRequest(BaseModel):
+    """Модель запроса на обновление токена."""
+
+    refresh_token: str
