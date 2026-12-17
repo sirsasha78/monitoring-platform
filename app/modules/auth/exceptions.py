@@ -20,3 +20,7 @@ class InactiveUserError(AuthError):
 
 class InvalidTokenError(AuthError):
     """Токен невалиден или истёк."""
+
+
+class InvalidRefreshTokenError(AuthError):
+    """Refresh токен невалидный, просроченный или отозванный."""

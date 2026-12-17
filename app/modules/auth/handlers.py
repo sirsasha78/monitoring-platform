@@ -6,6 +6,7 @@ from app.modules.auth.exceptions import (
     EmailAlreadyExistsError,
     InactiveUserError,
     InvalidCredentialsError,
+    InvalidRefreshTokenError,
     InvalidTokenError,
     UsernameAlreadyExistsError,
 )
@@ -16,6 +17,7 @@ _AUTH_ERROR_STATUS: dict[type[AuthError], int] = {
     InvalidCredentialsError: 401,
     InactiveUserError: 403,
     InvalidTokenError: 401,
+    InvalidRefreshTokenError: 401,
 }
 
 

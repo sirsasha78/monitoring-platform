@@ -37,12 +37,13 @@ async def register(data: UserRegister, service: AuthServiceDep) -> UserRead:
 async def login(
     form: Annotated[OAuth2PasswordRequestForm, Depends()], service: AuthServiceDep
 ) -> Token:
-    """Аутентифицирует пользователя и выдаёт access token.
+    """Аутентифицирует пользователя и выдаёт пару токенов (access + refresh).
     По стандарту OAuth2: передайте `username` (ваш email) и `password`
     в формате `application/x-www-form-urlencoded`."""
 
-    access_token = await service.login(form.username, form.password)
-    return Token(access_token=access_token)
+    access, refresh = await service.login(form.username, form.password)
+
+    return Token(access_token=access, refresh_token=refresh)
 
 
 @router.get("/me", response_model=UserRead)
