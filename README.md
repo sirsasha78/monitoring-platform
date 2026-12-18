@@ -16,6 +16,9 @@ RabbitMQ 4 · Alembic · Pydantic v2 · Resend · Jinja2 · uv · pytest · ruff
 - **Аутентификация** — регистрация, логин по OAuth2 Password Flow, JWT (HS256),
   bcrypt-хеширование, `GET /me`. Защита от user enumeration (одинаковый ответ для
   «нет пользователя» и «неверный пароль») и от timing-атак (dummy-hash).
+- **Refresh-токены** — ротация с reuse detection: при повторном использовании
+  старого refresh-токена отзываются все активные токены пользователя.
+  Хранение в БД (SHA-256 хеш), opaque-токены.
 - **Мониторинг сервисов** — CRUD с IDOR-защитой (чужой сервис → 404), PATCH-семантика
   (обновляются только переданные поля).
 - **HTTP-проверки** — `GET`/`POST`/`HEAD`, таймауты, измерение latency, классификация
@@ -229,6 +232,6 @@ scripts/                  # smoke-скрипты (dev-only)
 - [x] Docker Compose for full stack
 - [x] CI (GitHub Actions: ruff + mypy + pytest)
 - [x] Rate limiting on `/auth/login`, `/auth/register`, `POST /services`
-- [ ] Refresh tokens
+- [x] Refresh tokens (rotation + reuse detection)
 - [ ] Deploy (live URL)
 - [ ] Prometheus metrics + Grafana
